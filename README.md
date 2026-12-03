@@ -133,7 +133,7 @@ Mac and iPhone must be on the **same Tailscale account / tailnet**, with Tailsca
 
 ## Docs
 
-- [`WRITEUP.md`](WRITEUP.md) — business, architecture, full bot templates, measured runs, guardrails
+- [`WRITEUP.md`](WRITEUP.md) — scoring map, business, architecture, Live vs practice, full bot templates, measured runs, guardrails
 - [`WRITEUP.html`](WRITEUP.html) — printable browser writeup (Mermaid diagrams, Print → PDF)
 - [`docs/architecture-overview.svg`](docs/architecture-overview.svg) · [`docs/intake-vs-dispatch.svg`](docs/intake-vs-dispatch.svg) — downloadable diagrams
 - [`SHOTLIST.md`](SHOTLIST.md) — suggested demo recording order

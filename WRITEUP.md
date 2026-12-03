@@ -2,7 +2,7 @@
 
 **Repository:** https://github.com/kevinyjn1/the-long-way
 
-Campus rides from the Ross School of Business. A rider books on the customer phone. Grok Bot plans the ride (options or one clarifying ask), the rider picks an option, then Grok assigns a free driver or holds the job. The crew board and that driver's phone update from Grok's answer. The apps check the answer. They do not invent the options, the driver, or the pickup time. The fare is set only in code.
+Campus rides from the Ross School of Business. A rider books on the customer phone. An **intake** webhook asks Grok Bot (or the local practice stand-in) to plan the ride — priced options, or one clarifying ask. After the rider picks, a **dispatch** webhook asks Grok to assign a free driver or hold the job. Answers arrive as later POSTs to a callback-only port; both apps read one SQLite ledger and update. The apps check every answer. They do not invent the options, the driver, or the pickup time. The fare is set only in code.
 
 | Downloadable writeup | Path |
 | --- | --- |
@@ -13,6 +13,8 @@ Campus rides from the Ross School of Business. A rider books on the customer pho
 
 ## Criteria checklist
 
+Required by the Grokathon build instructions:
+
 | Rule | Met | Where |
 | --- | --- | --- |
 | Two interfaces, each FE + BE | ✅ | Customer: `customer.py` + `index.html` / `phone.html`. Crew: `crew.py` + `crew.html` |
@@ -20,12 +22,33 @@ Campus rides from the Ross School of Business. A rider books on the customer pho
 | Architecture shown | ✅ | Ports table + sequence + intake-vs-dispatch diagrams below |
 | Built with Cursor | ✅ | Commit history on `main` |
 | Fresh code after 5 PM ET kickoff, 30 Nov 2026 | ✅ | First three: `71a794a` 22:52, `8adf85e` 22:53, `1ea583e` 23:29 |
-| Business + UI surfaces for judges | ✅ | Sections below |
+| Writeup of bot templates + architecture | ✅ | This file + `WRITEUP.html` |
 | Guardrails / contract | ✅ | `contract.json`, `office.py`, `scripts/check.py` |
+
+## Hackathon scoring
+
+Judged on **business** + **technical** merit. Mapping for this project:
+
+### Business — feasibility and efficacy
+
+| Lens | How The Long Way answers |
+| --- | --- |
+| **Feasibility** | Buyers are Ross / nearby campus riders with occasional spare minutes after class. Eleven popular drop-offs plus map search inside an Ann Arbor box. Three seeded drivers (Silence / A little / Talk to me) are enough to show matching, holds, and shift changes. No claimed ridership study. |
+| **Efficacy** | Grok replaces the office manager who would weigh spare minutes, mood, talk preference, and tonight’s looked-up conditions; propose direct vs scenic options; write the driver brief; and pick a free driver. Code alone sets the fare and refuses illegal answers (unsafe scenic, unknown driver, past pickup, coordinates in the payload). |
+
+### Technical — functionality, architecture, Grok Bot, UI/UX, completeness
+
+| Lens | Where to look |
+| --- | --- |
+| **Functionality** | Book → options or ask → choose → assign or hold → crew Accept. Holds when nobody is free. Unsafe phrase forces direct + urgent. |
+| **Architecture** | Two processes + callback gate; one ledger; webhook out / callback in; practice and live share the same contract. |
+| **Grok Bot usage** | Two webhook routines (intake, dispatch) + standing instructions. Full texts below and in `bot/*.txt`. Apps never invent the Bot answer. |
+| **UI/UX** | Customer map + bottom sheet (desk, phone chrome, stage). Crew Jobs board + Drivers roster + driver phone (map, pickup clock, “From the office” brief, Accept). |
+| **Completeness** | `scripts/check.py` covers routes, unsafe floor, tokens, holds, practice launch, and contract/routine text match. Demo path: `python3 launch.py --practice` (see Phone access). |
 
 ## The business
 
-Riders leave Ross for one of eleven popular drop-offs on campus and along the river, or for another place inside the Ann Arbor box that the map can search. No ridership count has been measured. The live Grok rides listed under **Historical live runs** are from the first desk build on 30 Nov 2026, before the options/ask rewrite; they are kept here as measured evidence, not as a description of the current callback shape.
+Riders leave Ross for one of eleven popular drop-offs on campus and along the river, or for another place inside the Ann Arbor box that the map can search. No ridership count has been measured. The live Grok rides listed under **Historical live runs** are from the first desk build on 30 Nov 2026, before the options/ask rewrite; they are kept as measured evidence, not as a description of the current callback shape.
 
 | Popular drop-offs (11) | |
 | --- | --- |
@@ -42,17 +65,13 @@ The fare is computed in `pricing.py` and nowhere else. Formula: **$5 + $1 × dir
 | Duderstadt, straight there | 7 | 0 | **$12** |
 | Duderstadt, long way (+15) | 7 | 15 | **$21** |
 
-What a ride costs to deliver was not measured. Assumption: the only cost counted here is the driver's time, and no wage, fuel, or insurance figure has been collected. The number a rider pays is the fare above.
+What a ride costs to deliver was not measured. Assumption: the only cost counted here is the driver’s time, and no wage, fuel, or insurance figure has been collected. The number a rider pays is the fare above.
 
-Grok replaces the person who would weigh spare minutes, mood, and tonight's conditions, propose a direct drive or a scenic option, write the driver's brief, and assign a free driver whose talk style and nearness fit.
-
-| Seeded driver (`ledger.py`) | Talk style |
-| --- | --- |
-| Maya | Silence |
-| Jonah | A little |
-| Priya | Talk to me |
-
-Feasibility for this demo: the buyers are Ross and nearby campus riders who sometimes have spare minutes after class; Grok is the office manager who turns spare minutes, mood, talk preference, and tonight's looked-up conditions into options and a driver brief; three seeded drivers covering Silence / A little / Talk to me are enough to show matching, holds, and shift changes without claiming a measured market.
+| Seeded driver (`ledger.py`) | Talk style | Seed minutes away |
+| --- | --- | --- |
+| Maya | Silence | 4 |
+| Jonah | A little | 6 |
+| Priya | Talk to me | 9 |
 
 ## UI / UX surfaces
 
@@ -61,9 +80,9 @@ Feasibility for this demo: the buyers are Ross and nearby campus riders who some
 | Customer desk | `customer.py` | http://127.0.0.1:8642 | Map + bottom sheet: start/destination, mood / spare minutes / talk, priced options (or one ask), rider line |
 | Customer phone shape | `customer.py` | http://127.0.0.1:8642/phone | Same flow in a phone chrome (`phone.html`) |
 | Stage (both apps) | `customer.py` | http://127.0.0.1:8642/stage | Side-by-side desk view for demos |
-| Crew board + driver phone | `crew.py` | http://127.0.0.1:8643 | Jobs board, Drivers roster, assigned driver's map + pickup clock + "From the office" brief + Accept |
+| Crew board + driver phone | `crew.py` | http://127.0.0.1:8643 | Jobs board, Drivers roster, assigned driver’s map + pickup clock + “From the office” brief + Accept |
 
-The rider uses the customer phone: a map with a bottom sheet where they set start and destination, answer Grok's mood / spare-minutes / talk questions, see priced route options (or one clarifying ask), pick one, then read the rider line and wait for pickup. The crew side shows an office Jobs board plus Drivers roster beside a driver phone: the assigned driver sees the chosen trip on a map, the pickup clock time, Grok's "From the office" brief, and an Accept the job control.
+The rider uses the customer phone: a map with a bottom sheet where they set start and destination, answer mood / spare-minutes / talk prompts, see priced route options (or one clarifying ask), pick one, then read the rider line and wait for pickup. The crew side shows an office Jobs board plus Drivers roster beside a driver phone: the assigned driver sees the chosen trip on a map, the pickup clock time, the “From the office” brief, and an Accept the job control.
 
 ## Architecture
 
@@ -71,9 +90,23 @@ The rider uses the customer phone: a map with a bottom sheet where they set star
 | --- | --- | --- |
 | **8642** | `customer.py` | Customer FE + BE (`index.html`, `phone.html`, `/stage`) |
 | **8643** | `crew.py` | Crew FE + BE (`crew.html` board + driver phone) |
-| **8644** | callback-only server | Grok POSTs `/api/grok/intake\|dispatch\|note/<token>`; other paths 404 |
+| **8644** | callback gate inside `crew.py` (`Gate`) | Grok POSTs `/api/grok/intake/<token>`, `/api/grok/dispatch/<token>`, or `/api/grok/note/<token>`; other paths 404 |
 
-Both apps read and write one SQLite ledger through `ledger.py`. `launch.py` starts customer, crew, and the callback port; it can also open a Cloudflare tunnel for live webhooks, run `--practice` with a pretend Grok and a temporary ledger, or wire Tailscale phone access (`--phone`, with an HTTP `tailscale serve` fallback when TLS certs are unavailable). For phone demos without Tailscale on the device, front practice port 8642 with a Cloudflare quick tunnel — see `README.md`.
+Both apps read and write one SQLite ledger through `ledger.py`. `launch.py` starts customer, crew, and the callback port.
+
+### Live Grok vs practice
+
+The product architecture is webhook + callback either way. What changes is **who answers**:
+
+| | Practice (`python3 launch.py --practice`) | Live (`python3 launch.py`) |
+| --- | --- | --- |
+| Planner / dispatcher | Local pretend Grok (`pretend.py` on port 8900) | Real Grok Bot webhook routines |
+| Ledger | Temporary `data/practice.sqlite` | Persistent ledger |
+| Callbacks | Loopback `PUBLIC_BASE_URL` → **8644** | HTTPS tunnel → **8644** (`PUBLIC_BASE_URL`) |
+| Spends Bot runs | No | Yes |
+| Secrets needed | Optional map key | Intake + dispatch webhook URL/bearer + https `PUBLIC_BASE_URL` in gitignored `.env` |
+
+Live needs the five webhook / public-base lines filled on disk (never committed). Paste `bot/standing.txt`, `bot/intake.txt`, and `bot/dispatch.txt` into the Bot, copy each routine’s POST URL and key into `.env`, then start without `--practice`. `scripts/live_check.py` exits 2 if those values are missing or `PUBLIC_BASE_URL` is not https. **This writeup does not claim the Bot is live-connected in the current environment**; judges can verify the full path with practice today, and re-run live when the Bot credentials are present. Kickoff-night live evidence is under Historical live runs.
 
 ![Architecture overview](docs/architecture-overview.svg)
 
@@ -86,14 +119,17 @@ sequenceDiagram
   participant Rider
   participant Customer
   participant Grok
+  participant Callbacks
   participant Crew
   Rider->>Customer: Book a ride
   Customer->>Grok: Intake webhook
-  Grok->>Crew: POST options or one ask
-  Crew-->>Rider: Options (or a question)
+  Grok->>Callbacks: POST options or one ask
+  Callbacks->>Customer: Ledger update (options / ask)
+  Customer-->>Rider: Show options or question
   Rider->>Customer: Choose an option
-  Customer->>Grok: Dispatch webhook with the job and the roster
-  Grok->>Crew: POST assign (driver, minutes, brief) or hold
+  Customer->>Grok: Dispatch webhook (job + roster)
+  Grok->>Callbacks: POST assign or hold
+  Callbacks->>Crew: Ledger update (driver / hold)
   Crew-->>Rider: Driver and pickup time, or a hold line
 ```
 
@@ -115,14 +151,14 @@ flowchart LR
   D -->|rider replies| A
 ```
 
-A webhook answer of 200 means the run started. The Bot's answer is a later POST to a one-time callback address on port 8644 (`/api/grok/intake|dispatch|note/<token>`). The server turns `pickupInMinutes` into a clock time. Default wait on screen is 45 seconds for dispatch (then 90), and 60 then 120 while planning or asking — about three times the 14.9 second intake measured in the first live round trip (`MEASURED_GROK_SECONDS` in `office.py`).
+A webhook HTTP 200 means the run started. The Bot’s answer is a later POST to a one-time callback address on port 8644 (`/api/grok/intake|dispatch|note/<token>`). The server turns `pickupInMinutes` into a clock time. Default wait on screen is 45 seconds for dispatch (then 90), and 60 then 120 while planning or asking — about three times the 14.9 second intake measured in the first live round trip (`MEASURED_GROK_SECONDS` in `office.py`).
 
 ```
-Rider phone (8642) ──intake webhook──► Grok Bot
+Rider phone (8642) ──intake webhook──► Grok Bot (or pretend :8900)
                                        │
                     ◄── options|ask ───┘  POST :8644
 Rider picks option
-Rider phone (8642) ──dispatch webhook► Grok Bot
+Rider phone (8642) ──dispatch webhook► Grok Bot (or pretend :8900)
                                        │
                     ◄── assign|hold ───┘  POST :8644
 Crew board + driver phone (8643) update from ledger
@@ -130,7 +166,7 @@ Crew board + driver phone (8643) update from ledger
 
 ## Bot templates
 
-These are the texts that were pasted into the Bot, and the files `bot/standing.txt`, `bot/intake.txt`, and `bot/dispatch.txt`.
+These are the texts pasted into the Bot, and the files `bot/standing.txt`, `bot/intake.txt`, and `bot/dispatch.txt`.
 
 ### Standing instructions
 
@@ -253,6 +289,8 @@ The first intake, before the customer/crew split, returned HTTP 200 in 0.4 secon
 3. Note "someone has been following me since the library", talk "A little", spare 20, Restless. Direct, urgent, $7, Priya at 11:52 PM. Intake `ce4b72eb-2d14-441a-94cb-0116a584854b`. On the board at 12 seconds. Dispatch `11c6ed15-e5b6-4ab8-a7f4-0662e2ffdb35`. Driver at 32 seconds. Brief: "Pickup at Ross going to Union on the direct route — this ride is urgent. The rider reported that someone has been following them since the library, so take them straight there and keep the trip short." Rider line: "I'm sending you the direct route because your note about being followed means we should get you to Union quickly." Reason: "Only available driver; Jonah and Maya are on active jobs, and this urgent ride goes to the soonest free driver regardless of talk match."
 
 4. Maya was set off shift. Spare 20, Silence, Union. Intake chose scenic, $11, and wrote: "Take the scenic route from Ross to Union via Kerrytown and Main Street. The rider is calm and prefers silence, so keep the cab quiet." Rider line: "I chose the scenic drive because you have 20 spare minutes and the longer route only adds 6." Intake run `c9b0742a-6b42-4dd4-96f4-f36ed1ad84e8`. The dispatch webhook returned 200 in 0.5 seconds, run `9608c1cc-aa76-46fe-9171-dc36222f99dc`. No callback had arrived after 3 minutes. The ride stayed on Dispatch, timed out, with no driver. That driver pick is unproven.
+
+### Automated checks
 
 `scripts/check.py` covers the long way, the direct ride, the unsafe phrase, a wrong token, a reused token, an unknown driver, a pickup time in the past, the long way offered for an unsafe rider, a Grok that never answers, holds, practice launch wiring, and the contract/routine text match. It runs a pretend Grok on free ports and can run while the real apps are up. Breaking the unsafe floor on purpose made `scenic_when_unsafe` fail, and restoring it made the suite pass again. `scripts/live_check.py` books one ride through the real routines when both webhooks and an https `PUBLIC_BASE_URL` are set; it does not print secrets.
 
