@@ -124,6 +124,8 @@ The crew app rejects an answer that breaks a rule, with a reason Grok can read (
 
 ## The four rules
 
+Built with Cursor; every app commit on `main` is after the 5 PM ET kickoff on 30 Nov 2026 (first three: `71a794a` at 22:52, `8adf85e` at 22:53, `1ea583e` at 23:29).
+
 | Rule | Where it is met |
 | --- | --- |
 | Two interfaces, each with a front end and a back end | `customer.py` with `index.html` / `phone.html`; `crew.py` with `crew.html` |
