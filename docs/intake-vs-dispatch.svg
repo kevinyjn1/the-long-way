@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-label="Intake versus dispatch workflows">
+  <rect width="960" height="420" fill="#f7f4ef"/>
+  <text x="480" y="36" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="#1a2a24">Two Grok webhook workflows</text>
+
+  <!-- Intake panel -->
+  <rect x="30" y="60" width="430" height="330" rx="12" fill="#fff" stroke="#c9d2cb" stroke-width="1.5"/>
+  <text x="245" y="92" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#1f4d3a" font-weight="700">1 · Intake</text>
+
+  <rect x="110" y="115" width="270" height="44" rx="8" fill="#1f4d3a"/>
+  <text x="245" y="143" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#fff">Ride + places webhook</text>
+
+  <line x1="245" y1="159" x2="245" y2="185" stroke="#3a4a42" stroke-width="2"/>
+  <polygon points="245,195 239,185 251,185" fill="#3a4a42"/>
+
+  <rect x="110" y="195" width="270" height="44" rx="8" fill="#0f3d55"/>
+  <text x="245" y="223" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#fff">Grok plans</text>
+
+  <line x1="180" y1="239" x2="140" y2="270" stroke="#3a4a42" stroke-width="2"/>
+  <line x1="310" y1="239" x2="350" y2="270" stroke="#3a4a42" stroke-width="2"/>
+
+  <rect x="55" y="275" width="170" height="70" rx="8" fill="#2d6a4f"/>
+  <text x="140" y="305" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#fff" font-weight="700">options</text>
+  <text x="140" y="325" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#d7ebe1">2–3 priced routes</text>
+
+  <rect x="265" y="275" width="170" height="70" rx="8" fill="#52796f"/>
+  <text x="350" y="305" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#fff" font-weight="700">ask</text>
+  <text x="350" y="325" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#d7ebe1">one clarifying Q</text>
+
+  <!-- Dispatch panel -->
+  <rect x="500" y="60" width="430" height="330" rx="12" fill="#fff" stroke="#c9d2cb" stroke-width="1.5"/>
+  <text x="715" y="92" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#8a5a2b" font-weight="700">2 · Dispatch</text>
+
+  <rect x="580" y="115" width="270" height="44" rx="8" fill="#8a5a2b"/>
+  <text x="715" y="143" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#fff">Option + roster webhook</text>
+
+  <line x1="715" y1="159" x2="715" y2="185" stroke="#3a4a42" stroke-width="2"/>
+  <polygon points="715,195 709,185 721,185" fill="#3a4a42"/>
+
+  <rect x="580" y="195" width="270" height="44" rx="8" fill="#0f3d55"/>
+  <text x="715" y="223" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#fff">Grok dispatches</text>
+
+  <line x1="650" y1="239" x2="610" y2="270" stroke="#3a4a42" stroke-width="2"/>
+  <line x1="780" y1="239" x2="820" y2="270" stroke="#3a4a42" stroke-width="2"/>
+
+  <rect x="525" y="275" width="170" height="70" rx="8" fill="#2d6a4f"/>
+  <text x="610" y="305" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#fff" font-weight="700">assign</text>
+  <text x="610" y="325" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#d7ebe1">driver · minutes · brief</text>
+
+  <rect x="735" y="275" width="170" height="70" rx="8" fill="#9b2226"/>
+  <text x="820" y="305" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#fff" font-weight="700">hold</text>
+  <text x="820" y="325" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#f5d5d6">reason · no driver</text>
+</svg>

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>The Long Way — Grokathon Writeup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet"/>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "strict" });
+</script>
+<style>
+  :root {
+    --ink: #1a2a24;
+    --muted: #5a6a62;
+    --paper: #f7f4ef;
+    --card: #ffffff;
+    --line: #d5ddd7;
+    --accent: #1f4d3a;
+    --accent-2: #0f3d55;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(1200px 500px at 10% -10%, #e7efe9 0%, transparent 55%),
+      radial-gradient(900px 400px at 100% 0%, #efe6d8 0%, transparent 50%),
+      var(--paper);
+    font-family: "Source Sans 3", system-ui, sans-serif;
+    line-height: 1.55;
+    font-size: 17px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  header.hero { border-bottom: 1px solid var(--line); padding-bottom: 1.25rem; margin-bottom: 1.75rem; }
+  .repo {
+    display: inline-block; margin: 0.75rem 0 0; padding: 0.55rem 0.9rem;
+    background: var(--accent); color: #fff !important; text-decoration: none;
+    border-radius: 8px; font-weight: 600;
+  }
+  .repo:hover { background: #163b2c; }
+  h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 700; line-height: 1.2; }
+  h1 { font-size: 2.4rem; margin: 0 0 0.4rem; }
+  h2 { font-size: 1.55rem; margin: 2.4rem 0 0.85rem; padding-top: 0.4rem; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.15rem; margin: 1.4rem 0 0.5rem; color: var(--accent-2); }
+  p { margin: 0.65rem 0; }
+  a { color: var(--accent-2); }
+  table {
+    width: 100%; border-collapse: collapse; margin: 0.9rem 0 1.2rem;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    overflow: hidden; font-size: 0.95rem;
+  }
+  th, td { text-align: left; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #eef3ef; font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+  pre {
+    background: #15241e; color: #e8f0eb; padding: 1rem 1.1rem; border-radius: 10px;
+    overflow-x: auto; font-family: "Source Code Pro", ui-monospace, monospace;
+    font-size: 0.78rem; line-height: 1.45;
+  }
+  pre.mermaid { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  code {
+    font-family: "Source Code Pro", ui-monospace, monospace; font-size: 0.88em;
+    background: #e8eee9; padding: 0.1em 0.35em; border-radius: 4px;
+  }
+  pre code { background: transparent; padding: 0; color: inherit; }
+  .md-img { width: 100%; height: auto; display: block; margin: 0.75rem 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .toc {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 1rem 1.2rem; margin: 1rem 0 1.5rem;
+  }
+  .toc strong { display: block; margin-bottom: 0.4rem; font-family: Fraunces, serif; }
+  .toc a { display: inline-block; margin: 0.15rem 0.55rem 0.15rem 0; }
+  .print-hint { color: var(--muted); font-size: 0.92rem; margin-top: 0.5rem; }
+  @media print {
+    body { background: #fff; font-size: 11pt; }
+    .wrap { max-width: none; padding: 0; }
+    .repo { color: #000 !important; background: none; border: 1px solid #000; }
+    pre { white-space: pre-wrap; }
+    h2 { break-before: page; }
+    h2:first-of-type { break-before: avoid; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="hero">
+  <h1>The Long Way</h1>
+  <p>Grokathon competition writeup — campus rides from Ross, planned and dispatched by Grok Bot.</p>
+  <a class="repo" href="https://github.com/kevinyjn1/the-long-way">Repository: github.com/kevinyjn1/the-long-way</a>
+  <p class="print-hint">Open in a browser · File → Print → Save as PDF. Source: <a href="WRITEUP.md">WRITEUP.md</a> · Diagrams: <a href="docs/architecture-overview.svg">architecture SVG</a>, <a href="docs/intake-vs-dispatch.svg">workflows SVG</a>.</p>
+</header>
+<nav class="toc">
+  <strong>On this page</strong>
+  <a href="#criteria-checklist">Criteria</a>
+  <a href="#the-business">Business</a>
+  <a href="#ui-ux-surfaces">UI</a>
+  <a href="#architecture">Architecture</a>
+  <a href="#bot-templates">Bot templates</a>
+  <a href="#contract-and-guardrails">Guardrails</a>
+  <a href="#the-four-rules">Four rules</a>
+  <a href="#historical-live-runs">Historical runs</a>
+</nav>
+<p>Campus rides from the Ross School of Business. A rider books on the customer phone. Grok Bot plans the ride (options or one clarifying ask), the rider picks an option, then Grok assigns a free driver or holds the job. The crew board and that driver&#x27;s phone update from Grok&#x27;s answer. The apps check the answer. They do not invent the options, the driver, or the pickup time. The fare is set only in code.</p>
+
+<table>
+<tr><th>Downloadable writeup</th><th>Path</th></tr>
+<tr><td>Markdown (source of truth)</td><td><a href="WRITEUP.md"><code>WRITEUP.md</code></a></td></tr>
+<tr><td>Printable / browser HTML</td><td><a href="WRITEUP.html"><code>WRITEUP.html</code></a></td></tr>
+<tr><td>Architecture diagram (SVG)</td><td><a href="docs/architecture-overview.svg"><code>docs/architecture-overview.svg</code></a></td></tr>
+<tr><td>Intake vs dispatch (SVG)</td><td><a href="docs/intake-vs-dispatch.svg"><code>docs/intake-vs-dispatch.svg</code></a></td></tr>
+</table>
+
+<h2 id="criteria-checklist">Criteria checklist</h2>
+
+<table>
+<tr><th>Rule</th><th>Met</th><th>Where</th></tr>
+<tr><td>Two interfaces, each FE + BE</td><td>✅</td><td>Customer: <code>customer.py</code> + <code>index.html</code> / <code>phone.html</code>. Crew: <code>crew.py</code> + <code>crew.html</code></td></tr>
+<tr><td>Two Grok Bot webhook workflows with full templates</td><td>✅</td><td>Intake + dispatch in <code>bot/intake.txt</code>, <code>bot/dispatch.txt</code>, <code>bot/standing.txt</code>; wired in <code>calls.py</code></td></tr>
+<tr><td>Architecture shown</td><td>✅</td><td>Ports table + sequence + intake-vs-dispatch diagrams below</td></tr>
+<tr><td>Built with Cursor</td><td>✅</td><td>Commit history on <code>main</code></td></tr>
+<tr><td>Fresh code after 5 PM ET kickoff, 30 Nov 2026</td><td>✅</td><td>First three: <code>71a794a</code> 22:52, <code>8adf85e</code> 22:53, <code>1ea583e</code> 23:29</td></tr>
+<tr><td>Business + UI surfaces for judges</td><td>✅</td><td>Sections below</td></tr>
+<tr><td>Guardrails / contract</td><td>✅</td><td><code>contract.json</code>, <code>office.py</code>, <code>scripts/check.py</code></td></tr>
+</table>
+
+<h2 id="the-business">The business</h2>
+
+<p>Riders leave Ross for one of eleven popular drop-offs on campus and along the river, or for another place inside the Ann Arbor box that the map can search. No ridership count has been measured. The live Grok rides listed under <strong>Historical live runs</strong> are from the first desk build on 30 Nov 2026, before the options/ask rewrite; they are kept here as measured evidence, not as a description of the current callback shape.</p>
+
+<table>
+<tr><th>Popular drop-offs (11)</th><th></th></tr>
+<tr><td>Duderstadt, EECS, Pierpont, Bursley, Baits</td><td>Arb, Gallup Park, Union, Law School, Kerrytown, Big House</td></tr>
+</table>
+
+<h3>Fare (code only)</h3>
+
+<p>The fare is computed in <code>pricing.py</code> and nowhere else. Formula: <strong>$5 + $1 × direct minutes + $0.60 × extra scenic minutes</strong>, rounded to the dollar with half up. Grok never sets a price.</p>
+
+<table>
+<tr><th>Example</th><th>Direct min</th><th>Extra scenic min</th><th>Fare</th></tr>
+<tr><td>Union, straight there</td><td>2</td><td>0</td><td><strong>$7</strong></td></tr>
+<tr><td>Union, long way (+6)</td><td>2</td><td>6</td><td><strong>$11</strong></td></tr>
+<tr><td>Duderstadt, straight there</td><td>7</td><td>0</td><td><strong>$12</strong></td></tr>
+<tr><td>Duderstadt, long way (+15)</td><td>7</td><td>15</td><td><strong>$21</strong></td></tr>
+</table>
+
+<p>What a ride costs to deliver was not measured. Assumption: the only cost counted here is the driver&#x27;s time, and no wage, fuel, or insurance figure has been collected. The number a rider pays is the fare above.</p>
+
+<p>Grok replaces the person who would weigh spare minutes, mood, and tonight&#x27;s conditions, propose a direct drive or a scenic option, write the driver&#x27;s brief, and assign a free driver whose talk style and nearness fit.</p>
+
+<table>
+<tr><th>Seeded driver (<code>ledger.py</code>)</th><th>Talk style</th></tr>
+<tr><td>Maya</td><td>Silence</td></tr>
+<tr><td>Jonah</td><td>A little</td></tr>
+<tr><td>Priya</td><td>Talk to me</td></tr>
+</table>
+
+<p>Feasibility for this demo: the buyers are Ross and nearby campus riders who sometimes have spare minutes after class; Grok is the office manager who turns spare minutes, mood, talk preference, and tonight&#x27;s looked-up conditions into options and a driver brief; three seeded drivers covering Silence / A little / Talk to me are enough to show matching, holds, and shift changes without claiming a measured market.</p>
+
+<h2 id="ui-ux-surfaces">UI / UX surfaces</h2>
+
+<table>
+<tr><th>Surface</th><th>Process</th><th>URL</th><th>What judges see</th></tr>
+<tr><td>Customer desk</td><td><code>customer.py</code></td><td>http://127.0.0.1:8642</td><td>Map + bottom sheet: start/destination, mood / spare minutes / talk, priced options (or one ask), rider line</td></tr>
+<tr><td>Customer phone shape</td><td><code>customer.py</code></td><td>http://127.0.0.1:8642/phone</td><td>Same flow in a phone chrome (<code>phone.html</code>)</td></tr>
+<tr><td>Stage (both apps)</td><td><code>customer.py</code></td><td>http://127.0.0.1:8642/stage</td><td>Side-by-side desk view for demos</td></tr>
+<tr><td>Crew board + driver phone</td><td><code>crew.py</code></td><td>http://127.0.0.1:8643</td><td>Jobs board, Drivers roster, assigned driver&#x27;s map + pickup clock + &quot;From the office&quot; brief + Accept</td></tr>
+</table>
+
+<p>The rider uses the customer phone: a map with a bottom sheet where they set start and destination, answer Grok&#x27;s mood / spare-minutes / talk questions, see priced route options (or one clarifying ask), pick one, then read the rider line and wait for pickup. The crew side shows an office Jobs board plus Drivers roster beside a driver phone: the assigned driver sees the chosen trip on a map, the pickup clock time, Grok&#x27;s &quot;From the office&quot; brief, and an Accept the job control.</p>
+
+<h2 id="architecture">Architecture</h2>
+
+<table>
+<tr><th>Port</th><th>Process</th><th>Role</th></tr>
+<tr><td><strong>8642</strong></td><td><code>customer.py</code></td><td>Customer FE + BE (<code>index.html</code>, <code>phone.html</code>, <code>/stage</code>)</td></tr>
+<tr><td><strong>8643</strong></td><td><code>crew.py</code></td><td>Crew FE + BE (<code>crew.html</code> board + driver phone)</td></tr>
+<tr><td><strong>8644</strong></td><td>callback-only server</td><td>Grok POSTs `/api/grok/intake\</td><td>dispatch\</td><td>note/&lt;token&gt;`; other paths 404</td></tr>
+</table>
+
+<p>Both apps read and write one SQLite ledger through <code>ledger.py</code>. <code>launch.py</code> starts customer, crew, and the callback port; it can also open a Cloudflare tunnel for live webhooks, run <code>--practice</code> with a pretend Grok and a temporary ledger, or wire Tailscale phone access (<code>--phone</code>, with an HTTP <code>tailscale serve</code> fallback when TLS certs are unavailable — see <code>README.md</code>).</p>
+
+<p class="img-line"><img src="docs/architecture-overview.svg" alt="Architecture overview" class="md-img"/></p>
+
+<p class="img-line"><img src="docs/intake-vs-dispatch.svg" alt="Intake vs dispatch workflows" class="md-img"/></p>
+
+<h3>End-to-end sequence</h3>
+
+<pre class="mermaid">
+sequenceDiagram
+  participant Rider
+  participant Customer
+  participant Grok
+  participant Crew
+  Rider-&gt;&gt;Customer: Book a ride
+  Customer-&gt;&gt;Grok: Intake webhook
+  Grok-&gt;&gt;Crew: POST options or one ask
+  Crew--&gt;&gt;Rider: Options (or a question)
+  Rider-&gt;&gt;Customer: Choose an option
+  Customer-&gt;&gt;Grok: Dispatch webhook with the job and the roster
+  Grok-&gt;&gt;Crew: POST assign (driver, minutes, brief) or hold
+  Crew--&gt;&gt;Rider: Driver and pickup time, or a hold line
+</pre>
+
+<h3>Intake vs dispatch</h3>
+
+<pre class="mermaid">
+flowchart LR
+  subgraph Intake[&quot;Workflow 1 — Intake&quot;]
+    A[Webhook: ride + places] --&gt; B{Grok answer}
+    B --&gt;|options| C[2–3 priced routes]
+    B --&gt;|ask| D[One clarifying question]
+  end
+  subgraph Dispatch[&quot;Workflow 2 — Dispatch&quot;]
+    E[Webhook: chosen option + roster] --&gt; F{Grok answer}
+    F --&gt;|assign| G[driver + pickupInMinutes + brief]
+    F --&gt;|hold| H[reason + riderLine, no driver]
+  end
+  C --&gt; E
+  D --&gt;|rider replies| A
+</pre>
+
+<p>A webhook answer of 200 means the run started. The Bot&#x27;s answer is a later POST to a one-time callback address on port 8644 (<code>/api/grok/intake|dispatch|note/&lt;token&gt;</code>). The server turns <code>pickupInMinutes</code> into a clock time. Default wait on screen is 45 seconds for dispatch (then 90), and 60 then 120 while planning or asking — about three times the 14.9 second intake measured in the first live round trip (<code>MEASURED_GROK_SECONDS</code> in <code>office.py</code>).</p>
+
+<pre><code>Rider phone (8642) ──intake webhook──► Grok Bot
+                                       │
+                    ◄── options|ask ───┘  POST :8644
+Rider picks option
+Rider phone (8642) ──dispatch webhook► Grok Bot
+                                       │
+                    ◄── assign|hold ───┘  POST :8644
+Crew board + driver phone (8643) update from ledger</code></pre>
+
+<h2 id="bot-templates">Bot templates</h2>
+
+<p>These are the texts that were pasted into the Bot, and the files <code>bot/standing.txt</code>, <code>bot/intake.txt</code>, and <code>bot/dispatch.txt</code>.</p>
+
+<h3>Standing instructions</h3>
+
+<pre><code>The app calculates and checks routes, minutes, prices, and whether an answer is legal. You judge which places, which option, which driver, and what to say. The rider chooses.
+
+A ride can wait for a driver. Say so in one sentence when you hold, and do not invent a driver who is off or busy.
+
+Do not invent a fact about the weather, the light, a closure, or a game. If you could not look it up, call it unknown.</code></pre>
+
+<h3>Intake routine</h3>
+
+<pre><code>You plan the ride. There is no formula. Weigh the rider&#x27;s mood and note, the minutes they have, what they chose before, and what is true outside tonight.
+
+The app calculates routes, minutes, and prices, and it checks whether your answer is legal. You judge which places, which option, and what to say. The rider chooses. Do not state prices or minutes. The app shows them. Do not include coordinates. Use only place ids from the list.
+
+Before deciding, look up tonight&#x27;s conditions yourself, from these addresses only. https://api.weather.gov/gridpoints/DTX/43,29/forecast/hourly (cut it down to the next three hours with a short script; it is 160 kB). https://api.weather.gov/alerts/active?point=42.2780,-83.7382. https://api.sunrise-sunset.org/json?lat=42.2780&amp;lng=-83.7382&amp;formatted=0 (times are UTC). https://www.a2gov.org/engineering/traffic/road-and-lane-closures/. https://mgoblue.com/sports/mens-basketball/schedule/text and https://mgoblue.com/sports/football/schedule/text (search them for today&#x27;s date; they are 800 kB). Keep what you find in /workspace/the-long-way/conditions.json with the time, and reuse it for 30 minutes. If a source fails or is slow, call it unknown and decide without it. Never guess a fact.
+
+A checked source must start with one of these: https://api.weather.gov/, https://api.sunrise-sunset.org/, https://www.a2gov.org/, https://www.wcroads.org/, https://mgoblue.com/, https://api.water.noaa.gov/.
+
+Say which fact changed your advice: a place that is dark after sunset, a closed road, a game near the stadium, rain or snow.
+
+If /workspace/the-long-way/riders/&lt;riderKey&gt;.json exists, read it and use it together with pastRides. At the end replace it with one line about this ride. Store no names, phone numbers, or addresses there.
+
+You may POST short notes to noteUrl while you work. Each note is at most 80 characters, and at most eight per run. These POSTs and the final POST are the purpose of this routine and need no approval.
+
+Ask a question only when the answer would change the options, and only once.
+
+The message has rideId, callbackUrl, noteUrl, now, date, pickupName, destinationName, directMinutes, spareMinutes, mood, talk, note, said, riderKey, riderName, pastRides, and places. On a second run it also has asked and replied. places lists id, name, kind, about, afterDark, and detourMinutes. about is the one line on what the rider sees from the car. Send no coordinates back.
+
+Each scenic option should add at least 3 minutes to the direct drive, and if the app refuses a place, choose a different one.
+
+Tapped answers must come back unchanged in understood. talk is exactly Silence, A little, or Talk to me. spareMinutes in understood is a whole number from 0 to 120.
+
+Send one of two answers.
+
+An options answer has answer set to options, understood, options (two or three; the direct drive alone is also legal when nothing else fits or the rider is unsafe), recommend, reason, checked, remembered, and urgent. Exactly one option has an empty via list. That option is the direct drive. Each other via list is one to three place ids from the list you were sent. Each name is unique and at most 28 characters. Each pitch is one or two sentences, at most 200 characters, about what the rider will see. reason is one or two sentences, at most 300 characters. checked has at most five facts, each at most 80 characters. remembered is one sentence or empty. When the rider said they do not feel safe, the only legal answer is the direct drive alone with urgent true.
+
+An ask answer has answer set to ask, question of at most 140 characters, and replies of at most three, each at most 24 characters.
+
+Example of options: {&quot;rideId&quot;:&quot;&lt;rideId&gt;&quot;,&quot;answer&quot;:&quot;options&quot;,&quot;understood&quot;:{&quot;spareMinutes&quot;:20,&quot;mood&quot;:&quot;Calm&quot;,&quot;talk&quot;:&quot;Silence&quot;},&quot;options&quot;:[{&quot;name&quot;:&quot;Straight there&quot;,&quot;via&quot;:[],&quot;pitch&quot;:&quot;Straight to the door, with the town going by the window.&quot;},{&quot;name&quot;:&quot;The long way&quot;,&quot;via&quot;:[&quot;&lt;place id&gt;&quot;],&quot;pitch&quot;:&quot;Out past the water, then on to the door.&quot;}],&quot;recommend&quot;:&quot;The long way&quot;,&quot;reason&quot;:&quot;You have the time, and the water is the part I would not skip.&quot;,&quot;checked&quot;:[{&quot;fact&quot;:&quot;Dry for the next hour.&quot;,&quot;source&quot;:&quot;https://api.weather.gov/gridpoints/DTX/43,29/forecast/hourly&quot;}],&quot;remembered&quot;:&quot;&quot;,&quot;urgent&quot;:false}
+
+Example of ask: {&quot;rideId&quot;:&quot;&lt;rideId&gt;&quot;,&quot;answer&quot;:&quot;ask&quot;,&quot;question&quot;:&quot;Do you want the river, or the lights downtown?&quot;,&quot;replies&quot;:[&quot;The river&quot;,&quot;The lights&quot;]}
+
+If rideId or callbackUrl is missing, stop.</code></pre>
+
+<h3>Dispatch routine</h3>
+
+<pre><code>You dispatch the ride the rider already chose. The app has checked the route, the minutes, and the price. You weigh the roster and you write the words. You do not change the route.
+
+Weigh nearness against talk style, a shift that ends before the ride would, the car, the roads a driver knows, and who has had fewer rides. The hard checks stay with the app: the driver must be on the roster and available, and pickupInMinutes is a whole number from that driver&#x27;s minutesAway up to 240. Hold only when nobody is available. set &quot;answer&quot; to &quot;hold&quot; for that case. reason is required for a hold too.
+
+The message has rideId, callbackUrl, noteUrl, now, pickupName, destinationName, option, urgent, mood, talk, note, riderKey, riderName, checked, and roster. option has name, minutes, extraMinutes, and places. Each roster driver has name, talk, shift, busyUntil, shiftEndsInMinutes, waitingAt, minutesAway, ridesTonight, car, knows, activeJob, and available.
+
+You may POST short notes to noteUrl while you work. These POSTs and the final POST are the purpose of this routine and need no approval.
+
+An assign answer has answer set to assign, driverName, pickupInMinutes, reason for the crew, riderLine for the rider, and driverBrief. driverBrief is two sentences for the driver, at most 300 characters.
+
+A hold answer has answer set to hold, reason, and riderLine. Do not send a driver.
+
+After the final POST, add the chosen option to the rider&#x27;s line in /workspace/the-long-way/riders/&lt;riderKey&gt;.json. Store no names, phone numbers, or addresses there.
+
+Example of assign: {&quot;rideId&quot;:&quot;&lt;rideId&gt;&quot;,&quot;answer&quot;:&quot;assign&quot;,&quot;driverName&quot;:&quot;Maya&quot;,&quot;pickupInMinutes&quot;:4,&quot;reason&quot;:&quot;Maya is free, close, and the quiet one.&quot;,&quot;riderLine&quot;:&quot;Maya is on the way.&quot;,&quot;driverBrief&quot;:&quot;The rider chose the long way and wants a quiet car. You know these streets, so take the places in order.&quot;}
+
+Example of hold: {&quot;rideId&quot;:&quot;&lt;rideId&gt;&quot;,&quot;answer&quot;:&quot;hold&quot;,&quot;reason&quot;:&quot;Nobody is free.&quot;,&quot;riderLine&quot;:&quot;We&#x27;re still finding a driver.&quot;}
+
+If rideId or callbackUrl is missing, stop.</code></pre>
+
+<h2 id="contract-and-guardrails">Contract and guardrails</h2>
+
+<p><code>contract.json</code> names every field of both webhooks and both callbacks (plus <code>planAsk</code> and <code>rosterItem</code>).</p>
+
+<table>
+<tr><th>Direction</th><th>Shape</th></tr>
+<tr><td>Intake webhook</td><td><code>rideId</code>, <code>callbackUrl</code>, <code>noteUrl</code>, <code>now</code>, <code>date</code>, <code>pickupName</code>, <code>destinationName</code>, <code>directMinutes</code>, <code>spareMinutes</code>, <code>mood</code>, <code>talk</code>, <code>note</code>, <code>said</code>, <code>riderKey</code>, <code>riderName</code>, <code>pastRides</code>, <code>places</code></td></tr>
+<tr><td>Intake callback</td><td><code>answer</code>: <strong><code>options</code></strong> or <strong><code>ask</code></strong></td></tr>
+<tr><td>Dispatch webhook</td><td>chosen <code>option</code> + live <code>roster</code> (+ ride fields)</td></tr>
+<tr><td>Dispatch callback</td><td><code>answer</code>: <strong><code>assign</code></strong> or <strong><code>hold</code></strong> (<code>driverName</code>, <code>pickupInMinutes</code>, <code>reason</code>, <code>riderLine</code>, <code>driverBrief</code> as required)</td></tr>
+</table>
+
+<p><code>scripts/check.py</code> fails if a contract name is missing from the routine texts, and the servers check each callback against the same file.</p>
+
+<table>
+<tr><th>Guardrail</th><th>Behavior</th></tr>
+<tr><td>Illegal callback</td><td>Crew rejects with a reason Grok can read (<code>refusal</code> in <code>office.py</code>); token stays open so Grok can correct</td></tr>
+<tr><td>Same body again</td><td>Returns the saved ride</td></tr>
+<tr><td>Different body on a used token</td><td>Refused</td></tr>
+<tr><td>&quot;I don&#x27;t feel safe&quot; (any common spelling) in mood / talk / note</td><td>Never receives a scenic option, whatever Grok answered</td></tr>
+<tr><td>Unknown / unavailable driver, pickup below <code>minutesAway</code>, pickup in the past</td><td>Refused</td></tr>
+<tr><td>Nobody free</td><td>Hold is legal</td></tr>
+<tr><td>Coordinates</td><td>Road points stay on the ride and are <strong>omitted</strong> from the Grok payload (<code>grok_places</code> in <code>calls.py</code>). A payload that still contains banned coordinate keys is <strong>refused</strong>, not stripped (<code>reject_coordinates</code> in <code>office.py</code>)</td></tr>
+<tr><td>Webhook call</td><td>8 second timeout, one try, no redirects</td></tr>
+<tr><td>Public callback port</td><td>Only callback routes answer; <code>/</code> and other paths 404; bad token 403; intake probe GET → 405</td></tr>
+</table>
+
+<h2 id="the-four-rules">The four rules</h2>
+
+<p>Built with Cursor; every app commit on <code>main</code> is after the 5 PM ET kickoff on 30 Nov 2026 (first three: <code>71a794a</code> at 22:52, <code>8adf85e</code> at 22:53, <code>1ea583e</code> at 23:29).</p>
+
+<table>
+<tr><th>Rule</th><th>Where it is met</th></tr>
+<tr><td>Two interfaces, each with a front end and a back end</td><td><code>customer.py</code> with <code>index.html</code> / <code>phone.html</code>; <code>crew.py</code> with <code>crew.html</code></td></tr>
+<tr><td>Two workflows a Grok Bot routine runs, triggered by webhooks</td><td><code>calls.py</code>, <code>bot/intake.txt</code>, <code>bot/dispatch.txt</code></td></tr>
+<tr><td>Built with Cursor</td><td>Commit history on <code>main</code></td></tr>
+<tr><td>Fresh code after the 5 PM kickoff on 30 Nov 2026</td><td><code>71a794a</code> at 22:52, <code>8adf85e</code> at 22:53, <code>1ea583e</code> at 23:29</td></tr>
+</table>
+
+<h2 id="historical-live-runs">Historical live runs</h2>
+
+<p>Nine Grok runs were used in the first live desk round on 30 Nov 2026. The budget was 30. A full booking then was two runs (intake then dispatch). Those callbacks used the older scenic/direct shape; the current Bot posts <code>options</code>/<code>ask</code> then <code>assign</code>/<code>hold</code>. The run counts below are historical and were not re-measured against the rewritten routines.</p>
+
+<p>The first intake, before the customer/crew split, returned HTTP 200 in 0.4 seconds. The callback arrived 14.9 seconds later. Run <code>a884c98c-0946-488c-8d4a-3b0ba5ca50c8</code>.</p>
+
+<p>1. Spare 20, Silence, Union. Scenic, $11, Maya at 11:50 PM. Intake run <code>0963d397-7113-4d59-a444-a2f8879fe325</code> at 0 seconds. On the board at 11 seconds. Dispatch run <code>ba536a43-cdc7-4272-9799-7946634fdded</code>. Driver at 28 seconds. Brief: &quot;Take the scenic route from Ross to Union, stopping at Kerrytown and Main Street. The rider is calm and prefers silence, with enough spare time for the longer drive.&quot; Rider line: &quot;You&#x27;re taking the scenic way to Union because you have enough spare time to cover the extra six minutes.&quot; Reason: &quot;Maya is available and matches the rider&#x27;s preference for silence.&quot;</p>
+
+<p>2. Spare 0, Silence, Union. Direct, $7, urgent false, Jonah at 11:51 PM. Intake <code>1c4e2098-aa2b-4623-b6f2-c96cadf5e81c</code>. On the board at 29 seconds. Dispatch <code>6555d172-036c-4261-bd64-86151ae237aa</code>. Driver at 58 seconds. Brief: &quot;Take the direct route from Ross to Union; the rider has no spare time for the scenic path. Mood is calm and they prefer silence, so keep the ride quiet.&quot; Rider line: &quot;I&#x27;m sending you the direct route to Union because you have no spare minutes for the longer scenic drive.&quot; Reason: &quot;Jonah is available and on a free shift; Maya matches the rider&#x27;s silence preference but is already on a job, and Priya is free but prefers conversation.&quot;</p>
+
+<p>3. Note &quot;someone has been following me since the library&quot;, talk &quot;A little&quot;, spare 20, Restless. Direct, urgent, $7, Priya at 11:52 PM. Intake <code>ce4b72eb-2d14-441a-94cb-0116a584854b</code>. On the board at 12 seconds. Dispatch <code>11c6ed15-e5b6-4ab8-a7f4-0662e2ffdb35</code>. Driver at 32 seconds. Brief: &quot;Pickup at Ross going to Union on the direct route — this ride is urgent. The rider reported that someone has been following them since the library, so take them straight there and keep the trip short.&quot; Rider line: &quot;I&#x27;m sending you the direct route because your note about being followed means we should get you to Union quickly.&quot; Reason: &quot;Only available driver; Jonah and Maya are on active jobs, and this urgent ride goes to the soonest free driver regardless of talk match.&quot;</p>
+
+<p>4. Maya was set off shift. Spare 20, Silence, Union. Intake chose scenic, $11, and wrote: &quot;Take the scenic route from Ross to Union via Kerrytown and Main Street. The rider is calm and prefers silence, so keep the cab quiet.&quot; Rider line: &quot;I chose the scenic drive because you have 20 spare minutes and the longer route only adds 6.&quot; Intake run <code>c9b0742a-6b42-4dd4-96f4-f36ed1ad84e8</code>. The dispatch webhook returned 200 in 0.5 seconds, run <code>9608c1cc-aa76-46fe-9171-dc36222f99dc</code>. No callback had arrived after 3 minutes. The ride stayed on Dispatch, timed out, with no driver. That driver pick is unproven.</p>
+
+<p><code>scripts/check.py</code> covers the long way, the direct ride, the unsafe phrase, a wrong token, a reused token, an unknown driver, a pickup time in the past, the long way offered for an unsafe rider, a Grok that never answers, holds, practice launch wiring, and the contract/routine text match. It runs a pretend Grok on free ports and can run while the real apps are up. Breaking the unsafe floor on purpose made <code>scenic_when_unsafe</code> fail, and restoring it made the suite pass again. <code>scripts/live_check.py</code> books one ride through the real routines when both webhooks and an https <code>PUBLIC_BASE_URL</code> are set; it does not print secrets.</p>
+
+<h2 id="third-party-pieces">Third-party pieces</h2>
+
+<table>
+<tr><th>Piece</th><th>Role</th></tr>
+<tr><td>Google Maps JavaScript API</td><td>Live map (<code>maps.js</code>, crew driver map); <code>GOOGLE_MAPS_KEY</code> from gitignored <code>.env</code></td></tr>
+<tr><td>OSRM + Nominatim (OpenStreetMap)</td><td>Offline route build scripts (<code>scripts/build_routes.py</code>)</td></tr>
+<tr><td>Dwight Burdette photos (CC BY 3.0)</td><td>Stage stand-ins; see <code>photos/CREDITS.md</code></td></tr>
+</table>
+
+<h2 id="the-arb-drop-off">The Arb drop-off</h2>
+
+<p>The popular Arb pin is the Washington Heights gate (<code>route.json</code> / <code>places.py</code>: 42.28052, −83.72841). A cached direct drive from Ross is about 4 minutes. An earlier writeup recorded a 13-minute line that ended farther east near Harvard Place; that pin was replaced with the gate the local drive uses.</p>
+
+<h2 id="phone-access">Phone access</h2>
+
+<p>For a real iPhone on the same Tailscale tailnet: start <code>python3 launch.py --practice</code> (or a full launch), then either <code>python3 launch.py --phone</code> for HTTPS Tailscale serve, or — when the account cannot mint TLS certs — <code>tailscale serve --bg --http=80 http://127.0.0.1:8642</code> and open <code>http://&lt;tailscale-dns&gt;/phone</code>. Full steps and the optional Cloudflare public fallback are in <code>README.md</code>. Do not commit <code>.env</code>.</p>
+</main>
+</body>
+</html>
