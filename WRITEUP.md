@@ -40,7 +40,7 @@ Judged on **business** + **technical** merit. Mapping for this project:
 
 | Lens | Where to look |
 | --- | --- |
-| **Functionality** | Book → options or ask → choose → assign or hold → crew Accept. Holds when nobody is free. Unsafe phrase forces direct + urgent. |
+| **Functionality** | Book → options or ask → choose → assign or hold → crew Accept. Holds when nobody is free. The phrase **“I don't feel safe”** (and common spellings in `office.UNSAFE`) forces direct + urgent. The phone UI currently hardcodes `note: ""` in `bookRide`, so a free-text line like “someone has been following me” is not what triggers that floor. |
 | **Architecture** | Two processes + callback gate; one ledger; webhook out / callback in; practice and live share the same contract. |
 | **Grok Bot usage** | Two webhook routines (intake, dispatch) + standing instructions. Full texts below and in `bot/*.txt`. Apps never invent the Bot answer. |
 | **UI/UX** | Customer map + bottom sheet (desk, phone chrome, stage). Crew Jobs board + Drivers roster + driver phone (map, pickup clock, “From the office” brief, Accept). |
@@ -258,7 +258,7 @@ If rideId or callbackUrl is missing, stop.
 | Illegal callback | Crew rejects with a reason Grok can read (`refusal` in `office.py`); token stays open so Grok can correct |
 | Same body again | Returns the saved ride |
 | Different body on a used token | Refused |
-| "I don't feel safe" (any common spelling) in mood / talk / note | Never receives a scenic option, whatever Grok answered |
+| "I don't feel safe" (spellings in `office.UNSAFE`) in mood / talk / note | App floor: direct alone + urgent, whatever Grok answered. Not a general “safety note” detector — “following me” and other free text do not match. Phone `bookRide` sends `note: ""`, so the live phone path hits this via mood/talk (or API tests that set `note`) |
 | Unknown / unavailable driver, pickup below `minutesAway`, pickup in the past | Refused |
 | Nobody free | Hold is legal |
 | Coordinates | Road points stay on the ride and are **omitted** from the Grok payload (`grok_places` in `calls.py`). A payload that still contains banned coordinate keys is **refused**, not stripped (`reject_coordinates` in `office.py`) |
@@ -286,7 +286,7 @@ The first intake, before the customer/crew split, returned HTTP 200 in 0.4 secon
 
 2. Spare 0, Silence, Union. Direct, $7, urgent false, Jonah at 11:51 PM. Intake `1c4e2098-aa2b-4623-b6f2-c96cadf5e81c`. On the board at 29 seconds. Dispatch `6555d172-036c-4261-bd64-86151ae237aa`. Driver at 58 seconds. Brief: "Take the direct route from Ross to Union; the rider has no spare time for the scenic path. Mood is calm and they prefer silence, so keep the ride quiet." Rider line: "I'm sending you the direct route to Union because you have no spare minutes for the longer scenic drive." Reason: "Jonah is available and on a free shift; Maya matches the rider's silence preference but is already on a job, and Priya is free but prefers conversation."
 
-3. Note "someone has been following me since the library", talk "A little", spare 20, Restless. Direct, urgent, $7, Priya at 11:52 PM. Intake `ce4b72eb-2d14-441a-94cb-0116a584854b`. On the board at 12 seconds. Dispatch `11c6ed15-e5b6-4ab8-a7f4-0662e2ffdb35`. Driver at 32 seconds. Brief: "Pickup at Ross going to Union on the direct route — this ride is urgent. The rider reported that someone has been following them since the library, so take them straight there and keep the trip short." Rider line: "I'm sending you the direct route because your note about being followed means we should get you to Union quickly." Reason: "Only available driver; Jonah and Maya are on active jobs, and this urgent ride goes to the soonest free driver regardless of talk match."
+3. Note "someone has been following me since the library", talk "A little", spare 20, Restless. Direct, urgent, $7, Priya at 11:52 PM. Intake `ce4b72eb-2d14-441a-94cb-0116a584854b`. On the board at 12 seconds. Dispatch `11c6ed15-e5b6-4ab8-a7f4-0662e2ffdb35`. Driver at 32 seconds. Brief: "Pickup at Ross going to Union on the direct route — this ride is urgent. The rider reported that someone has been following them since the library, so take them straight there and keep the trip short." Rider line: "I'm sending you the direct route because your note about being followed means we should get you to Union quickly." Reason: "Only available driver; Jonah and Maya are on active jobs, and this urgent ride goes to the soonest free driver regardless of talk match." **Historical Grok judgment only** — that free-text note is not today's app unsafe floor (`office.UNSAFE` is feel-safe spellings; the phone UI hardcodes an empty `note`).
 
 4. Maya was set off shift. Spare 20, Silence, Union. Intake chose scenic, $11, and wrote: "Take the scenic route from Ross to Union via Kerrytown and Main Street. The rider is calm and prefers silence, so keep the cab quiet." Rider line: "I chose the scenic drive because you have 20 spare minutes and the longer route only adds 6." Intake run `c9b0742a-6b42-4dd4-96f4-f36ed1ad84e8`. The dispatch webhook returned 200 in 0.5 seconds, run `9608c1cc-aa76-46fe-9171-dc36222f99dc`. No callback had arrived after 3 minutes. The ride stayed on Dispatch, timed out, with no driver. That driver pick is unproven.
 
