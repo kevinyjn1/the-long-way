@@ -31,25 +31,50 @@ Same ports. Ledger is a temporary practice SQLite file. Useful for UI demos when
 
 ## Try it on a phone
 
-Mac and iPhone must be on the **same Tailscale account / tailnet**. Keep the Mac awake.
+**Easiest path for judges / demos (no Tailscale on the phone):** run practice on the Mac, put a Cloudflare quick tunnel in front of port 8642, open `https://<tunnel>/phone` in Safari. The Mac must stay awake.
 
-1. Start practice (or a full launch) so the customer app is on 8642 and crew on 8643:
+### 1. Practice + Cloudflare (recommended)
 
-   ```bash
-   python3 launch.py --practice
-   ```
+Terminal A — start the local pretend-Grok apps (customer on 8642):
 
-2. Official phone mode tries HTTPS Tailscale certs:
+```bash
+python3 launch.py --practice
+```
+
+Terminal B — public HTTPS tunnel to that customer port (`http2` is more reliable on some networks):
+
+```bash
+cloudflared tunnel --protocol http2 --url http://127.0.0.1:8642
+```
+
+Cloudflared prints a URL like `https://<random-words>.trycloudflare.com`. On the phone (any network), open:
+
+```
+https://<random-words>.trycloudflare.com/phone
+```
+
+That URL changes every time you restart the tunnel. Leave both terminals running for the demo.
+
+**Current demo tunnel (only while that cloudflared process is still up):**
+`https://marathon-associated-struck-optimum.trycloudflare.com/phone`
+— if that link 404s / fails DNS, start a fresh tunnel with the commands above and use the new hostname.
+
+### 2. Tailscale alternative (same tailnet)
+
+Mac and iPhone must be on the **same Tailscale account / tailnet**, with Tailscale connected (MagicDNS) on the phone. Otherwise Safari often shows “server can’t be found.”
+
+1. Start practice: `python3 launch.py --practice`
+2. Official HTTPS phone mode:
 
    ```bash
    python3 launch.py --phone
    ```
 
-   On some Tailscale accounts that fails with *“your Tailscale account does not support getting TLS certs”* / `CertDomains None`. If so, skip HTTPS and serve HTTP instead:
+   This fails on accounts that cannot mint Tailscale TLS certs (*“your Tailscale account does not support getting TLS certs”* / `CertDomains None`). Use HTTP serve instead:
 
    ```bash
    tailscale serve --bg --http=80 http://127.0.0.1:8642
-   # optional crew board on the phone:
+   # optional crew board:
    tailscale serve --bg --http=8080 http://127.0.0.1:8643
    ```
 
@@ -59,15 +84,17 @@ Mac and iPhone must be on the **same Tailscale account / tailnet**. Keep the Mac
    http://<your-tailscale-dns>/phone
    ```
 
-   Example on this machine: **http://kevins-macbook-pro.tail51ca87.ts.net/phone**
-
+   Example: `http://kevins-macbook-pro.tail51ca87.ts.net/phone`  
    Crew (optional): `http://<your-tailscale-dns>:8080/`
 
-4. If the map is blank, add the Tailscale host to the Google Maps key HTTP referrers (e.g. `http://kevins-macbook-pro.tail51ca87.ts.net/*`). Put `GOOGLE_MAPS_KEY` in a gitignored `.env` copied from `.env.example`. Never commit secrets.
+4. Tear down: `python3 launch.py --phone-off`, or `tailscale serve reset`.
 
-5. Turn proxies off when done: `python3 launch.py --phone-off`, or `tailscale serve reset`.
+### Caveats
 
-**Optional public fallback:** if Tailscale HTTPS is unavailable and you need a link outside the tailnet, a Cloudflare quick tunnel can front the same local ports. Those tunnels are flaky (DNS / 530). Prefer the Tailscale HTTP path above for phone demos.
+- Keep the **Mac awake** (and both practice + tunnel / serve processes running).
+- `--practice` uses a **pretend Grok** and a temporary practice ledger — fine for UI demos, not live Bot webhooks.
+- Maps need `GOOGLE_MAPS_KEY` in a gitignored `.env` (copy from `.env.example`). For Cloudflare or Tailscale hosts, add those origins to the key’s HTTP referrers if the map is blank. Never commit secrets.
+- Cloudflare quick-tunnel hostnames are ephemeral; do not treat any printed `*.trycloudflare.com` URL as permanent.
 
 ## Hackathon criteria
 

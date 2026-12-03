@@ -73,7 +73,7 @@ The rider uses the customer phone: a map with a bottom sheet where they set star
 | **8643** | `crew.py` | Crew FE + BE (`crew.html` board + driver phone) |
 | **8644** | callback-only server | Grok POSTs `/api/grok/intake\|dispatch\|note/<token>`; other paths 404 |
 
-Both apps read and write one SQLite ledger through `ledger.py`. `launch.py` starts customer, crew, and the callback port; it can also open a Cloudflare tunnel for live webhooks, run `--practice` with a pretend Grok and a temporary ledger, or wire Tailscale phone access (`--phone`, with an HTTP `tailscale serve` fallback when TLS certs are unavailable — see `README.md`).
+Both apps read and write one SQLite ledger through `ledger.py`. `launch.py` starts customer, crew, and the callback port; it can also open a Cloudflare tunnel for live webhooks, run `--practice` with a pretend Grok and a temporary ledger, or wire Tailscale phone access (`--phone`, with an HTTP `tailscale serve` fallback when TLS certs are unavailable). For phone demos without Tailscale on the device, front practice port 8642 with a Cloudflare quick tunnel — see `README.md`.
 
 ![Architecture overview](docs/architecture-overview.svg)
 
@@ -270,4 +270,4 @@ The popular Arb pin is the Washington Heights gate (`route.json` / `places.py`: 
 
 ## Phone access
 
-For a real iPhone on the same Tailscale tailnet: start `python3 launch.py --practice` (or a full launch), then either `python3 launch.py --phone` for HTTPS Tailscale serve, or — when the account cannot mint TLS certs — `tailscale serve --bg --http=80 http://127.0.0.1:8642` and open `http://<tailscale-dns>/phone`. Full steps and the optional Cloudflare public fallback are in `README.md`. Do not commit `.env`.
+Easiest judge/demo path (no Tailscale on the phone): `python3 launch.py --practice`, then `cloudflared tunnel --protocol http2 --url http://127.0.0.1:8642`, open `https://<tunnel>/phone` in Safari. Keep the Mac awake; the tunnel hostname changes on every restart. Same-tailnet alternative: `python3 launch.py --phone` (HTTPS), or HTTP `tailscale serve --bg --http=80 http://127.0.0.1:8642` when TLS certs are unsupported — the phone needs Tailscale/MagicDNS or Safari often cannot find the host. Full commands and caveats are in `README.md`. Do not commit `.env`.

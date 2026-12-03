@@ -181,7 +181,7 @@
 <tr><td><strong>8644</strong></td><td>callback-only server</td><td>Grok POSTs `/api/grok/intake\</td><td>dispatch\</td><td>note/&lt;token&gt;`; other paths 404</td></tr>
 </table>
 
-<p>Both apps read and write one SQLite ledger through <code>ledger.py</code>. <code>launch.py</code> starts customer, crew, and the callback port; it can also open a Cloudflare tunnel for live webhooks, run <code>--practice</code> with a pretend Grok and a temporary ledger, or wire Tailscale phone access (<code>--phone</code>, with an HTTP <code>tailscale serve</code> fallback when TLS certs are unavailable — see <code>README.md</code>).</p>
+<p>Both apps read and write one SQLite ledger through <code>ledger.py</code>. <code>launch.py</code> starts customer, crew, and the callback port; it can also open a Cloudflare tunnel for live webhooks, run <code>--practice</code> with a pretend Grok and a temporary ledger, or wire Tailscale phone access (<code>--phone</code>, with an HTTP <code>tailscale serve</code> fallback when TLS certs are unavailable). For phone demos without Tailscale on the device, front practice port 8642 with a Cloudflare quick tunnel — see <code>README.md</code>.</p>
 
 <p class="img-line"><img src="docs/architecture-overview.svg" alt="Architecture overview" class="md-img"/></p>
 
@@ -374,7 +374,7 @@ If rideId or callbackUrl is missing, stop.</code></pre>
 
 <h2 id="phone-access">Phone access</h2>
 
-<p>For a real iPhone on the same Tailscale tailnet: start <code>python3 launch.py --practice</code> (or a full launch), then either <code>python3 launch.py --phone</code> for HTTPS Tailscale serve, or — when the account cannot mint TLS certs — <code>tailscale serve --bg --http=80 http://127.0.0.1:8642</code> and open <code>http://&lt;tailscale-dns&gt;/phone</code>. Full steps and the optional Cloudflare public fallback are in <code>README.md</code>. Do not commit <code>.env</code>.</p>
+<p>Easiest judge/demo path (no Tailscale on the phone): <code>python3 launch.py --practice</code>, then <code>cloudflared tunnel --protocol http2 --url http://127.0.0.1:8642</code>, open <code>https://&lt;tunnel&gt;/phone</code> in Safari. Keep the Mac awake; the tunnel hostname changes on every restart. Same-tailnet alternative: <code>python3 launch.py --phone</code> (HTTPS), or HTTP <code>tailscale serve --bg --http=80 http://127.0.0.1:8642</code> when TLS certs are unsupported — the phone needs Tailscale/MagicDNS or Safari often cannot find the host. Full commands and caveats are in <code>README.md</code>. Do not commit <code>.env</code>.</p>
 </main>
 </body>
 </html>
