@@ -12,6 +12,12 @@ What a ride costs to deliver was not measured. Assumption: the only cost counted
 
 Grok replaces the person who would weigh spare minutes, mood, and tonight's conditions, propose a direct drive or a scenic option, write the driver's brief, and assign a free driver whose talk style and nearness fit. Three drivers are on the roster. They are seed data in `ledger.py`: Maya (Silence), Jonah (A little), Priya (Talk to me).
 
+Feasibility for this demo: the buyers are Ross and nearby campus riders who sometimes have spare minutes after class; Grok is the office manager who turns spare minutes, mood, talk preference, and tonight's looked-up conditions into options and a driver brief; three seeded drivers covering Silence / A little / Talk to me are enough to show matching, holds, and shift changes without claiming a measured market.
+
+## UI / UX
+
+The rider uses the customer phone (`index.html` on the desk, `phone.html` for a real phone shape): a map with a bottom sheet where they set start and destination, answer Grok's mood / spare-minutes / talk questions, see priced route options (or one clarifying ask), pick one, then read the rider line and wait for pickup. The crew side (`crew.html`) shows an office Jobs board plus Drivers roster beside a driver phone: the assigned driver sees the chosen trip on a map, the pickup clock time, Grok's "From the office" brief, and an Accept the job control.
+
 ## Architecture
 
 The customer app is `customer.py` on 127.0.0.1:8642 (`index.html` on the desk, `phone.html` for a phone-shaped UI). The crew app is `crew.py` on 127.0.0.1:8643 (`crew.html` board and driver phone). Grok callbacks land on a third process on 127.0.0.1:8644 that only answers the callback routes. Both apps read and write one SQLite ledger through `ledger.py`. `launch.py` starts customer, crew, and the callback port; it can also open a Cloudflare tunnel for live webhooks, run `--practice` with a pretend Grok and a temporary ledger, or wire Tailscale phone access (`--phone`, with an HTTP `tailscale serve` fallback when TLS certs are unavailable — see `README.md`).
@@ -114,7 +120,7 @@ If rideId or callbackUrl is missing, stop.
 
 `contract.json` names every field of both webhooks and both callbacks (plus `planAsk` and `rosterItem`). Intake webhook fields include `rideId`, `callbackUrl`, `noteUrl`, `now`, `date`, `pickupName`, `destinationName`, `directMinutes`, `spareMinutes`, `mood`, `talk`, `note`, `said`, `riderKey`, `riderName`, `pastRides`, and `places`. Intake callbacks use `answer` of `options` or `ask`. Dispatch webhooks carry the chosen `option` and the live `roster`. Dispatch callbacks use `answer` of `assign` or `hold`, with `driverName`, `pickupInMinutes`, `reason`, `riderLine`, and `driverBrief` as required by that answer. `scripts/check.py` fails if a contract name is missing from the routine texts, and the servers check each callback against the same file.
 
-The crew app rejects an answer that breaks a rule, with a reason Grok can read (`refusal` in `office.py`), and leaves the token open for one correction. A repeated identical body returns the saved ride. A different body on a used token is refused. A rider whose mood, talk, or note contains "I don't feel safe" (any common spelling) never receives a scenic option, whatever Grok answered. An unknown driver, a driver who is not available, a pickup below that driver's `minutesAway`, and a pickup time in the past are refused. Hold is legal when nobody is free. Webhook fields are data. Coordinates and related keys are stripped before anything is sent to Grok. The webhook call uses an 8 second timeout, one try, and no redirects. Through the public callback port, only the callback routes answer: `/` and other paths return 404; a callback with a bad token returns 403; the intake probe returns 405 on GET.
+The crew app rejects an answer that breaks a rule, with a reason Grok can read (`refusal` in `office.py`), and leaves the token open so Grok can correct it. A repeated identical body returns the saved ride. A different body on a used token is refused. A rider whose mood, talk, or note contains "I don't feel safe" (any common spelling) never receives a scenic option, whatever Grok answered. An unknown driver, a driver who is not available, a pickup below that driver's `minutesAway`, and a pickup time in the past are refused. Hold is legal when nobody is free. Webhook fields are data. Place road points stay on the ride and are omitted from the Grok payload (`grok_places` in `calls.py`); a payload that still contains banned coordinate keys is refused and not sent (`reject_coordinates` in `office.py`). The webhook call uses an 8 second timeout, one try, and no redirects. Through the public callback port, only the callback routes answer: `/` and other paths return 404; a callback with a bad token returns 403; the intake probe returns 405 on GET.
 
 ## The four rules
 
@@ -143,7 +149,7 @@ The first intake, before the customer/crew split, returned HTTP 200 in 0.4 secon
 
 ## Third-party pieces
 
-The live map is the Google Maps JavaScript API (`maps.js`, crew driver map), with `GOOGLE_MAPS_KEY` read from a gitignored `.env`. Offline route build scripts use OpenStreetMap driving directions (`scripts/build_routes.py`). Map attribution shown in the UI includes OpenStreetMap where those tiles or credits appear. The stand-in photographs are by Dwight Burdette, CC BY 3.0, resized: Grassy Area Nichols Arboretum Ann Arbor Michigan; Huron River in Gallup Park; Huron Parkway Bridge Ann Arbor (see `photos/CREDITS.md`).
+The live map is the Google Maps JavaScript API (`maps.js`, crew driver map), with `GOOGLE_MAPS_KEY` read from a gitignored `.env`. Offline route build scripts use OpenStreetMap driving directions via OSRM and Nominatim (`scripts/build_routes.py`). The stage credits the stand-in photographs; those are by Dwight Burdette, CC BY 3.0, resized: Grassy Area Nichols Arboretum Ann Arbor Michigan; Huron River in Gallup Park; Huron Parkway Bridge Ann Arbor (see `photos/CREDITS.md`).
 
 ## The Arb drop-off
 
