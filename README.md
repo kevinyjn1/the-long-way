@@ -29,6 +29,31 @@ Same ports. Ledger is a temporary practice SQLite file. Useful for UI demos when
 
 `python3 scripts/check.py` runs the contract suite with a pretend Grok on free ports. It can run while the real apps are up.
 
+## Live Grok (not practice)
+
+| | Practice (`--practice`) | Live (`python3 launch.py`) |
+| --- | --- | --- |
+| Grok | Local pretend server | Your real Grok Bot webhook routines |
+| Ledger | Temporary `data/practice.sqlite` | Persistent ledger |
+| Callbacks | Loopback only | HTTPS tunnel → port **8644** (`PUBLIC_BASE_URL`) |
+| Spends Bot runs | No | Yes |
+
+Live needs secrets in the gitignored `.env` on disk (never paste them into chat). Copy from `.env.example` if needed.
+
+### Checklist — wire Kevin’s Bot, then start live
+
+1. Open these local files: `bot/standing.txt`, `bot/intake.txt`, `bot/dispatch.txt`, and `.env`.
+2. In the Grok Bot UI, paste `bot/standing.txt` into standing instructions.
+3. Create or update two webhook routines from `bot/intake.txt` and `bot/dispatch.txt` (one routine at a time; see [Changing a routine](#changing-a-routine)).
+4. From each routine, copy the POST URL and bearer/key into `.env` as `GROK_INTAKE_WEBHOOK_URL` / `GROK_INTAKE_BEARER` and `GROK_DISPATCH_WEBHOOK_URL` / `GROK_DISPATCH_BEARER`.
+5. Stop practice if it is holding 8642–8644 (`python3 launch.py --practice` must not be running for live).
+6. Start live: `python3 launch.py` (no `--practice`). It brings up customer **8642**, crew **8643**, callbacks **8644**, and writes an https `PUBLIC_BASE_URL` tunnel aimed at **8644**.
+7. Confirm: `python3 scripts/live_check.py` (exits 2 if any of those five env values are empty or `PUBLIC_BASE_URL` is not https).
+
+Phone URL for live is still `http://127.0.0.1:8642/phone` locally. For a phone over the internet, tunnel **8642** separately (same Cloudflare pattern as practice); that customer tunnel is not the same as the callback `PUBLIC_BASE_URL` on **8644**.
+
+If the five live env lines are empty, live cannot start — fill `.env` on disk first. Do not invent webhook URLs.
+
 ## Try it on a phone
 
 **Easiest path for judges / demos (no Tailscale on the phone):** run practice on the Mac, put a Cloudflare quick tunnel in front of port 8642, open `https://<tunnel>/phone` in Safari. The Mac must stay awake.
