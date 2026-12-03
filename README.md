@@ -80,9 +80,7 @@ https://<random-words>.trycloudflare.com/phone
 
 That URL changes every time you restart the tunnel. Leave both terminals running for the demo.
 
-**Current demo tunnel (only while that cloudflared process is still up):**
-`https://marathon-associated-struck-optimum.trycloudflare.com/phone`
-— if that link 404s / fails DNS, start a fresh tunnel with the commands above and use the new hostname.
+Do **not** commit a live `*.trycloudflare.com` hostname. Anyone with that URL can hit `/api/config` and read your Maps key while the tunnel is up. Paste the printed URL into Messages / Notes for the demo, not into git.
 
 ### 2. Tailscale alternative (same tailnet)
 
@@ -106,11 +104,11 @@ Mac and iPhone must be on the **same Tailscale account / tailnet**, with Tailsca
 3. On the iPhone (Tailscale connected), open:
 
    ```
-   http://<your-tailscale-dns>/phone
+   http://<your-tailscale-magicdns-name>/phone
    ```
 
-   Example: `http://kevins-macbook-pro.tail51ca87.ts.net/phone`  
-   Crew (optional): `http://<your-tailscale-dns>:8080/`
+   Crew (optional): `http://<your-tailscale-magicdns-name>:8080/`  
+   Use the MagicDNS name Tailscale shows for this Mac — do not commit that hostname to git.
 
 4. Tear down: `python3 launch.py --phone-off`, or `tailscale serve reset`.
 
